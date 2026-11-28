@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eceef7">
+  <meta name="robots" content="noindex, nofollow">
+  <title>管理后台 · 心的链接</title>
+  <link rel="icon" href="__BASE__/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="__BASE__/assets/style.css">
+  <link rel="stylesheet" href="__BASE__/assets/admin.css">
+  <script src="__BASE__/assets/theme.js"></script>
+</head>
+<body data-base="__BASE__">
+  <button class="theme-toggle" id="themeToggle" type="button" aria-label="切换深浅色主题" title="切换深浅色主题">
+    <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+  </button>
+
+  <main class="stage stage-top admin-stage">
+    <div class="admin-wrap">
+      <header class="admin-head">
+        <div class="admin-head-copy">
+          <p class="eyebrow">管理后台</p>
+          <h1 class="title title-sm admin-title">短链管理</h1>
+          <p class="admin-sub">查看、失效或删除已经生成的短码。管理密码只保存在当前标签页的会话中，与生成授权指令相互独立。</p>
+        </div>
+        <div class="admin-head-actions">
+          <a class="btn btn-ghost" href="__BASE__/">返回首页</a>
+          <button class="btn btn-ghost" id="logoutBtn" type="button" hidden>退出管理</button>
+        </div>
+      </header>
+
+      <div class="admin-boot" id="bootLoading">正在验证会话…</div>
+
+      <section class="login-card" id="loginPanel" hidden>
+        <div class="login-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.2c0 4.6 3.1 8.3 7.5 9.8 4.4-1.5 7.5-5.2 7.5-9.8V6L12 3z"/><path d="m9.3 12 1.9 1.9 3.7-3.8"/></svg>
+        </div>
+        <h2>验证管理密码</h2>
+        <form id="loginForm" autocomplete="off">
+          <label class="sr-only" for="adminKey">管理密码</label>
+          <input class="admin-input" id="adminKey" type="password" placeholder="请输入管理密码" maxlength="128" autocomplete="current-password">
+          <p class="form-error" id="loginError" role="alert"></p>
+          <button class="btn btn-primary login-submit" id="loginSubmit" type="submit">进入管理</button>
+        </form>
+        <div class="login-help">
+          <button class="login-forgot" id="forgotBtn" type="button" aria-expanded="false" aria-controls="loginForgot">忘记密码</button>
+          <p class="login-note" id="loginForgot" hidden>忘记密码可在服务器执行 <code>npm run set-admin-key -- --generate</code>。</p>
+        </div>
+      </section>
+
+      <div id="dashboard" hidden>
+        <section class="stat-grid" aria-label="概览">
+          <article class="stat-card">
+            <span class="stat-label">短码总数</span>
+            <strong class="stat-value" id="statTotal">–</strong>
+            <span class="stat-foot">全部生成记录</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">有效短码</span>
+            <strong class="stat-value" id="statActive">–</strong>
+            <span class="stat-foot" id="statActiveFoot">–</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">累计读取</span>
+            <strong class="stat-value" id="statReads">–</strong>
+            <span class="stat-foot">按成功读取计次</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">已过期 / 用尽</span>
+            <strong class="stat-value" id="statGone">–</strong>
+            <span class="stat-foot" id="statGoneFoot">–</span>
+          </article>
+        </section>
+
+        <section class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>短码列表</h2>
+              <p class="panel-sub" id="linksSummary">加载中…</p>
+            </div>
+            <form class="admin-search" id="searchForm" role="search">
+              <label class="sr-only" for="searchInput">搜索短码或内容</label>
+              <input id="searchInput" type="search" placeholder="搜索短码或内容" maxlength="100">
+              <button class="btn btn-ghost btn-compact" type="submit">搜索</button>
+            </form>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table links-table">
+              <thead>
+                <tr>
+                  <th>短码</th>
+                  <th class="col-type">类型</th>
+                  <th class="col-preview">内容</th>
+                  <th>状态</th>
+                  <th class="col-use">额度</th>
+                  <th class="col-read">已读</th>
+                  <th class="col-expiry">有效期</th>
+                  <th class="col-created">创建时间</th>
+                  <th class="col-ops">操作</th>
+                </tr>
+              </thead>
+              <tbody id="linksBody">
+                <tr><td class="empty-cell" colspan="9">加载中…</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pager">
+            <button class="btn btn-ghost btn-compact" id="prevPage" type="button" disabled>上一页</button>
+            <span id="pageInfo">–</span>
+            <button class="btn btn-ghost btn-compact" id="nextPage" type="button" disabled>下一页</button>
+          </div>
+        </section>
+
+        <section class="admin-panel">
+          <div class="panel-head">
+            <div>
+              <h2>最近访问</h2>
+              <p class="panel-sub">记录读取时间、IP 与浏览器标识，仅保留最近 90 天。</p>
+            </div>
+            <button class="btn btn-ghost btn-compact" id="refreshReads" type="button">刷新</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table reads-table">
+              <thead>
+                <tr>
+                  <th>时间</th>
+                  <th>短码</th>
+                  <th class="col-type">类型</th>
+                  <th>IP</th>
+                  <th class="col-ua">User-Agent</th>
+                </tr>
+              </thead>
+              <tbody id="readsBody">
+                <tr><td class="empty-cell" colspan="5">加载中…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="admin-panel security-panel">
+          <div class="panel-head">
+            <div>
+              <h2>安全设置</h2>
+              <p class="panel-sub">生成授权指令用于生成短码，管理密码用于登录本页，两者互不影响。</p>
+            </div>
+          </div>
+          <div class="security-grid">
+            <form class="security-card" id="authKeyForm" autocomplete="off">
+              <div class="security-card-head">
+                <h3>生成授权指令</h3>
+                <p>修改后，本机记住的旧授权指令立即失效，下次生成短码时需要输入新指令。</p>
+              </div>
+              <label class="security-field" for="newAuthKey">新授权指令</label>
+              <input class="admin-input" id="newAuthKey" type="password" placeholder="8–128 位字母、数字或英文符号" minlength="8" maxlength="128" autocomplete="new-password">
+              <label class="security-field" for="confirmAuthKey">再次输入</label>
+              <input class="admin-input" id="confirmAuthKey" type="password" placeholder="再次输入新授权指令" minlength="8" maxlength="128" autocomplete="new-password">
+              <p class="form-error" id="authKeyError" role="alert"></p>
+              <button class="btn btn-primary security-submit" id="authKeySubmit" type="submit">更新授权指令</button>
+            </form>
+
+            <form class="security-card" id="adminKeyForm" autocomplete="off">
+              <div class="security-card-head">
+                <h3>管理密码</h3>
+                <p>修改后当前标签页保持登录，其他已登录的管理页面需要重新验证。</p>
+              </div>
+              <label class="security-field" for="newAdminKey">新管理密码</label>
+              <input class="admin-input" id="newAdminKey" type="password" placeholder="8–128 位字母、数字或英文符号" minlength="8" maxlength="128" autocomplete="new-password">
+              <label class="security-field" for="confirmAdminKey">再次输入</label>
+              <input class="admin-input" id="confirmAdminKey" type="password" placeholder="再次输入新管理密码" minlength="8" maxlength="128" autocomplete="new-password">
+              <p class="form-error" id="adminKeyError" role="alert"></p>
+              <button class="btn btn-primary security-submit" id="adminKeySubmit" type="submit">更新管理密码</button>
+            </form>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-foot">@ 吾律心尘 · <a href="https://wulvxinchen.cn/" target="_blank" rel="noopener">wulvxinchen.cn</a></footer>
+
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-backdrop" data-close="confirm"></div>
+    <div class="modal-card admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-head">
+        <h2 id="confirmTitle">确认操作</h2>
+        <button class="modal-close" type="button" data-close="confirm" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <p class="modal-sub" id="confirmText"></p>
+      <p class="form-error" id="confirmError" role="alert"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="confirmCancel" type="button" data-close="confirm">取消</button>
+        <button class="btn btn-primary btn-danger" id="confirmOk" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="detailModal" hidden>
+    <div class="modal-backdrop" data-close="detail"></div>
+    <div class="modal-card admin-modal-card modal-wide" role="dialog" aria-modal="true" aria-labelledby="detailTitle">
+      <div class="modal-head">
+        <h2 id="detailTitle">短码详情</h2>
+        <button class="modal-close" type="button" data-close="detail" aria-label="关闭">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="detail-meta" id="detailMeta"></div>
+      <div class="detail-content" id="detailContent"></div>
+      <div class="detail-actions">
+        <button class="btn btn-ghost" id="detailCopy" type="button">复制短链</button>
+        <a class="btn btn-primary" id="detailOpen" href="#" target="_blank" rel="noopener">打开短链</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p class="admin-boot">管理页需要启用 JavaScript 才能使用。</p></noscript>
+
+  <script src="__BASE__/assets/ui.js"></script>
+  <script src="__BASE__/assets/admin.js"></script>
+</body>
+</html>
